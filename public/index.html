@@ -42,6 +42,16 @@ input,select,textarea{border-radius:14px}select{border-radius:999px;min-height:4
 nav{border-radius:999px}nav button{flex-direction:column;gap:2px;font-size:11px;min-height:52px;padding:4px}
 .task{border-radius:24px}.box{border-radius:24px}.sheet{border-radius:34px}
 .flag{color:var(--r);width:15px;height:15px;margin-right:4px}
+:root{--bg:#f2f2f7;--g:rgba(255,255,255,.72);--f:rgba(118,118,128,.13)}
+:root[data-theme=dark]{--bg:#000;--g:rgba(44,44,46,.72);--l:rgba(255,255,255,.12);--f:rgba(118,118,128,.28)}
+body{background:var(--bg)}
+.g{box-shadow:0 6px 24px rgba(0,0,0,.08)}
+button,input,select,textarea{background:var(--f);border-color:transparent}.p{background:var(--p)}
+.top{border-radius:28px;padding:10px;margin-top:12px}
+.m{border-radius:22px;padding:8px;margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}.m .who{flex:1 0 100%;justify-content:flex-start;background:none}.m select{flex:1;width:auto;margin:0}
+.acts{display:flex;flex-direction:column;gap:10px;margin-top:14px}.acts input{margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.grid .box{margin:0}.grid b{font-size:28px;display:block}
+.line{padding:6px 0}
 </style>
 </head>
 <body>
@@ -58,7 +68,7 @@ async function api(a,x={}){
  catch(e){if(D.cur)W.showAlert(e.message);else $('app').textContent=e.message;return false}
 }
 let tab='tasks',filter=-1,edit=null,sheet='';
-const P={help:'M9.1 9a3 3 0 1 1 4.4 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500v.01',theme:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3v18M12 7l6 0M12 12h9M12 17h6',people:'M9 4a3.500 3.500 0 1 0 0 7a3.500 3.500 0 1 0 0-7M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500',edit:'M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19zM14.500 6.500l3 3',eye:'M2 12s3.500-6 10-6s10 6 10 6s-3.500 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',check:'M5 12.500l4.500 4.500L19 7.500',plus:'M12 5v14M5 12h14',tasks:'M10 6h10M10 12h10M10 18h10M4 6h.01M4 12h.01M4 18h.01',stats:'M5 20v-7M12 20V4M19 20v-11',arch:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',flag:'M5 21V4h13l-3 4.500l3 4.500H5'};
+const P={me:'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7',x:'M6 6l12 12M18 6L6 18',user:'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7',help:'M9.1 9a3 3 0 1 1 4.4 2.600c-1 .6-1.500 1.200-1.500 2.400M12 17.500v.01',theme:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 3v18M12 7l6 0M12 12h9M12 17h6',people:'M9 4a3.500 3.500 0 1 0 0 7a3.500 3.500 0 1 0 0-7M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500',edit:'M4 20l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L8 19zM14.500 6.500l3 3',eye:'M2 12s3.500-6 10-6s10 6 10 6s-3.500 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',check:'M5 12.500l4.500 4.500L19 7.500',plus:'M12 5v14M5 12h14',tasks:'M10 6h10M10 12h10M10 18h10M4 6h.01M4 12h.01M4 18h.01',stats:'M5 20v-7M12 20V4M19 20v-11',arch:'M3 4h18v4H3zM5 8v12h14V8M10 12h4',flag:'M5 21V4h13l-3 4.500l3 4.500H5'};
 const I=(n,c='')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const B=()=>D.cur,me=()=>B().users.find(u=>u.id==D.me),mgr=()=>['owner','admin'].includes(me().r);
@@ -83,13 +93,25 @@ function card(t){
 <div style="flex:1;min-width:0"><b>${t.pr==1?I('flag','flag'):''}${esc(t.t)}</b><small>${esc(t.d)}</small><small class="${late?'late':''}">${esc(name(t.u))}, ${late?'просрочено: ':''}${when}</small></div>
 ${t.arch?(mgr()?btn('restore('+t.id+')','Вернуть'):''):mgr()?`<button class="ic" aria-label="Изменить" onclick="edit=${t.id};render()">${I('edit')}</button>`:''}</div>`;
 }
+function head(){
+ if(edit=='board')return `<div class="g top edit"><div class="row"><input id="nb" class="f" style="margin:0" aria-label="Название доски" value="${esc(B().name)}"><button class="ic p" aria-label="Сохранить" onclick="rename()">${I('check')}</button><button class="ic" aria-label="Отмена" onclick="cancel()">${I('x')}</button></div></div>`;
+ return `<div class="g top"><div class="row"><select class="f" style="margin:0" aria-label="Доска" onchange="D.board=+this.value;D.who=0;api('load')">${opts(D.boards.map(b=>[b.id,b.name]),D.board)}</select>${me().r=='owner'?`<button class="ic" aria-label="Переименовать" onclick="edit='board';render();$('nb').focus()">${I('edit')}</button>`:''}${btn("open_('people')",I('people')+B().users.length)}</div></div><small style="margin:8px 12px">Ваша роль: ${R[me().r].toLowerCase()}</small>`;
+}
+function profile(){
+ const u=B().users.find(x=>x.id==(D.who||D.me))||me(),x=B().tasks.filter(t=>t.u==u.id),open=x.filter(t=>!t.arch&&t.s<2),log=B().log.filter(l=>l.u==u.id).slice(0,30);
+ const stat=(n,v)=>`<div class="box g"><b>${v}</b><small>${n}</small></div>`;
+ return `<div class="box g" style="margin-top:12px"><h2>${esc(u.n)}</h2><small>${R[u.r]}, доска «${esc(B().name)}»</small></div>
+<div class="grid">${stat('Выполнено',x.filter(t=>t.s==2).length)}${stat('В работе',open.filter(t=>t.s==1).length)}${stat('К выполнению',open.filter(t=>t.s==0).length)}${stat('Просрочено',open.filter(t=>t.due&&new Date(t.due)<Date.now()).length)}</div>
+<div class="box g"><b>Задачи</b>${x.filter(t=>!t.arch).map(t=>`<div class="line">${esc(t.t)}<small>${S[t.s]}</small></div>`).join('')||'<small>Пока нет задач.</small>'}</div>
+<div class="box g"><b>Действия</b>${log.map(l=>`<div class="line">${esc(l.text)}<small>${new Date(l.at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>`).join('')||'<small>Пока нет действий.</small>'}</div>`;
+}
+function show(id){D.who=id;tab='me';cancel()}
 function render(){
  if(!D.cur)return;
  document.documentElement.dataset.theme=D.theme;
  const all=mine(),live=all.filter(t=>!t.arch);
  let h=`<div class="row"><h1 class="f">Cardify</h1><button class="ic" aria-label="Справка" onclick="open_('help')">${I('help')}</button><button class="ic" aria-label="Тема" onclick="theme()">${I('theme')}</button></div>
-<div class="row" style="margin-top:10px"><select class="f" aria-label="Доска" onchange="D.board=+this.value;api('load')">${opts(D.boards.map(b=>[b.id,b.name]),D.board)}</select>${btn("open_('people')",I('people')+B().users.length)}</div>
-<small style="margin:8px 2px">Ваша роль: ${R[me().r].toLowerCase()}</small>`;
+${head()}`;
  if(tab=='tasks'){
   const list=live.filter(t=>filter<0||t.s==filter).sort((a,b)=>(a.s==2)-(b.s==2)||(a.due||'9').localeCompare(b.due||'9'));
   h+=`<div class="chips">${['Все',...S].map((n,i)=>btn('filter='+(i-1)+';render()',n,filter==i-1?'on':'')).join('')}</div>`
@@ -98,15 +120,16 @@ function render(){
  }else if(tab=='stats'){
   h+='<div class="box g" style="margin-top:12px">'+S.map((n,i)=>{const c=live.filter(t=>t.s==i).length;return `<div>${n}: ${c}</div><div class="bar" style="width:${c/(live.length||1)*100}%"></div>`}).join('')+'</div><div class="box g">'
    +B().users.filter(u=>u.r!='viewer'&&(me().r!='exec'||u.id==me().id)).map(u=>{const x=live.filter(t=>t.u==u.id),c=x.filter(t=>t.s==2).length;return `<div>${esc(u.n)}: ${c} из ${x.length}</div><div class="bar" style="width:${c/(x.length||1)*100}%"></div>`}).join('')+'</div>';
- }else h+='<div style="margin-top:12px">'+(all.filter(t=>t.arch).map(card).join('')||'<div class="box g">Архив пуст.</div>')+'</div>';
+ }else if(tab=='me')h+=profile();
+ else h+='<div style="margin-top:12px">'+(all.filter(t=>t.arch).map(card).join('')||'<div class="box g">Архив пуст.</div>')+'</div>';
  if(edit||sheet)h+=`<div class="dim" onclick="${sheet?'cancel()':''}"></div>`;
  if(sheet=='help')h+=`<div class="sheet g"><h2>Как это работает</h2>
 <p><b>Владелец</b>: всё, включая доску и передачу владения.</p><p><b>Админ</b>: задачи, архив, участники. Саму доску не меняет.</p><p><b>Исполнитель</b>: видит только свои задачи и отмечает статус.</p><p><b>Наблюдатель</b>: видит всё, ничего не меняет.</p><p>Нажмите на кружок, чтобы сменить статус: к выполнению, в работе, готово.</p><br>${btn('cancel()','Понятно','p')}</div>`;
- if(sheet=='people'){const o=me().r=='owner';h+=`<div class="sheet g"><h2>Участники</h2>`+B().users.map(u=>`<div class="row" style="margin-top:8px"><span class="f">${esc(u.n)}</span>${mgr()&&u.r!='owner'?`<select class="f" aria-label="Роль" onchange="role('${u.id}',this.value)">${opts(Object.entries(R).filter(([k])=>k!='owner'||o),u.r)}</select>${btn(`kick('${u.id}')`,'Удалить')}`:R[u.r]}</div>`).join('')
- +(mgr()?btn('invite()','Пригласить из Telegram','p'):'')
- +`<input id="nb" placeholder="Название доски">${btn('board()','Создать доску')} ${o?btn('rename()','Переименовать эту'):''} ${btn('cancel()','Закрыть')}</div>`}
- h+='<nav class="g">'+[['tasks','Задачи'],['stats','Диаграммы'],['arch','Архив']].map(([k,n])=>btn(`tab='${k}';cancel()`,I(k)+n,tab==k?'on':'')).join('')+'</nav>';
+ if(sheet=='people'){const o=me().r=='owner';h+=`<div class="sheet g"><h2>Участники</h2>`+B().users.map(u=>`<div class="m g"><button class="who" ${mgr()||u.id==D.me?`onclick="show('${u.id}')"`:'disabled'}>${I('user')}${esc(u.n)}, ${R[u.r].toLowerCase()}</button>${mgr()&&u.r!='owner'?`<select aria-label="Роль" onchange="role('${u.id}',this.value)">${opts(Object.entries(R).filter(([k])=>k!='owner'||o),u.r)}</select>${btn(`kick('${u.id}')`,'Удалить')}`:''}</div>`).join('')
+ +`<div class="acts">${mgr()?btn('invite()','Пригласить из Telegram','p'):''}<input id="nb" placeholder="Название новой доски">${btn('board()','Создать доску')}${btn('cancel()','Закрыть')}</div></div>`}
+ h+='<nav class="g">'+[['tasks','Задачи'],['stats','Диаграммы'],['arch','Архив'],['me','Профиль']].map(([k,n])=>btn(`D.who=0;tab='${k}';cancel()`,I(k)+n,tab==k?'on':'')).join('')+'</nav>';
  $('app').innerHTML=h;
+ try{const c=D.theme=='dark'?'#000000':'#f2f2f7';W.setHeaderColor(c);W.setBackgroundColor(c)}catch(e){}
  try{localStorage.theme=D.theme}catch(e){}
 }
 function cancel(){if(D.cur)B().tasks=B().tasks.filter(t=>t.id!='new');edit=null;sheet='';render()}
@@ -122,7 +145,7 @@ function role(user,r){api('role',{user,role:r})}
 function kick(user){W.showConfirm('Удалить участника?',ok=>ok&&api('kick',{user}))}
 function invite(){W.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(D.link)+'&text='+encodeURIComponent('Приглашаю на доску «'+B().name+'»'))}
 async function board(){const name=$('nb').value.trim();if(name&&await api('newBoard',{name}))cancel()}
-function rename(){const name=$('nb').value.trim();if(name)api('rename',{name})}
+function rename(){const name=$('nb').value.trim();if(name)api('rename',{name}).then(ok=>ok&&cancel())}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!edit&&!sheet)api('load')});
 api('load');
 </script>

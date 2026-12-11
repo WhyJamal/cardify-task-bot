@@ -26,6 +26,7 @@ export async function POST(req){
   const member=id=>db.member.findUnique({where:key(bid,String(id))});
   const note=async(to,msg)=>{if(to&&to!==uid)await send(to,`${msg}\nИзменил(а): ${name}`,bid)};
 
+  const log=msg=>db.log.create({data:{boardId:bid,userId:uid,text:msg}});
   if(a==='newBoard'){if(!text(x.name))return fail('Нет названия',400);bid=(await create(text(x.name))).id}
   else if(a==='rename'){if(!owner||!text(x.name))return fail('Только владелец');await db.board.update({where:{id:bid},data:{name:text(x.name)}})}
   else if(a==='role'||a==='kick'){
@@ -50,6 +51,7 @@ export async function POST(req){
       if(!old||old.archived||!(mgr||(me.role==='exec'&&old.assignee===uid)))return fail('Нет прав');
       const status=(old.status+1)%3;
       await db.task.update({where:{id:old.id},data:{status}});
+      await log(`«${old.title}»: ${S[status]}`);
       const boss=await db.member.findMany({where:{boardId:bid,role:{in:['owner','admin']}}});
       for(const to of new Set([old.assignee,...boss.map(m=>m.userId)]))await note(to,`«${old.title}»: ${S[status]}`);
     }else if(!mgr)return fail('Нет прав');
@@ -62,18 +64,21 @@ export async function POST(req){
       if(old?.due?.getTime()!==due?.getTime())Object.assign(data,{r24:false,r1:false});
       if(old)await db.task.update({where:{id:old.id},data});
       else await db.task.create({data:{...data,boardId:bid}});
+      await log(`${old?'Изменил(а)':'Создал(а)'} «${data.title}»`);
       await note(assignee,`${old?'Задача изменена':'Новая задача'}: «${data.title}»${due?'\nСрок: '+fmt(due):''}`);
       if(old&&old.assignee!==assignee)await note(old.assignee,`Задача «${old.title}» снята с вас`);
     }else if((a==='arch'||a==='restore')&&old){
       await db.task.update({where:{id:old.id},data:{archived:a==='arch'}});
+      await log(`${a==='arch'?'Отправил(а) в архив':'Вернул(а) из архива'} «${old.title}»`);
       await note(old.assignee,`«${old.title}» ${a==='arch'?'в архиве':'возвращена из архива'}`);
     }else return fail('Неизвестное действие',400);
   }
 
   const b=await db.board.findUnique({where:{id:bid},include:{members:{include:{user:true}},tasks:true}});
   const role=b.members.find(m=>m.userId===uid).role;
+  const logs=await db.log.findMany({where:{boardId:bid,...(role==='owner'||role==='admin'?{}:{userId:uid})},orderBy:{id:'desc'},take:300});
   return Response.json({me:uid,board:bid,boards:(await list()).map(m=>({id:m.boardId,name:m.board.name})),
     link:role==='owner'||role==='admin'?`${process.env.APP_LINK}?startapp=${b.code}`:'',
-    cur:{name:b.name,users:b.members.map(m=>({id:m.userId,n:m.user.name,r:m.role})),
+    cur:{name:b.name,log:logs.map(l=>({u:l.userId,text:l.text,at:l.at})),users:b.members.map(m=>({id:m.userId,n:m.user.name,r:m.role})),
       tasks:b.tasks.filter(t=>role!=='exec'||t.assignee===uid).map(t=>({id:t.id,t:t.title,d:t.desc,u:t.assignee||0,s:t.status,due:t.due?.toISOString()||'',pr:+t.urgent,arch:t.archived}))}});
 }

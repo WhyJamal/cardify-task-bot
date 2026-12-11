@@ -16,6 +16,7 @@ model Board {
   code    String   @unique @default(cuid())
   members Member[]
   tasks   Task[]
+  logs    Log[]
 }
 model Member {
   boardId Int
@@ -38,4 +39,12 @@ model Task {
   r24      Boolean   @default(false)
   r1       Boolean   @default(false)
   board    Board     @relation(fields: [boardId], references: [id], onDelete: Cascade)
+}
+model Log {
+  id      Int      @id @default(autoincrement())
+  boardId Int
+  userId  String
+  text    String
+  at      DateTime @default(now())
+  board   Board    @relation(fields: [boardId], references: [id], onDelete: Cascade)
 }
