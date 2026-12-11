@@ -49,7 +49,7 @@ nav{border-radius:999px}nav button{flex-direction:column;gap:2px;font-size:11px;
 <script>
 const R={owner:'Владелец',admin:'Админ',exec:'Исполнитель',viewer:'Наблюдатель'},S=['К выполнению','В работе','Готово'];
 const day=d=>new Date(d).toLocaleDateString('sv');
-const W=window.Telegram.WebApp;W.ready();W.expand();W.requestWriteAccess?.();
+const W=window.Telegram.WebApp;W.ready();W.expand();try{W.requestWriteAccess()}catch(e){}
 let D={me:0,board:+new URLSearchParams(location.search).get('board')||0,theme:'',boards:[],cur:null,link:''};
 try{D.theme=localStorage.theme||W.colorScheme}catch(e){}
 async function api(a,x={}){
