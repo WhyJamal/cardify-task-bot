@@ -66,6 +66,12 @@ h1{color:#1f9d4d}:root[data-theme=dark] h1{color:#30d158}
 .badge{display:inline-flex;align-items:center;color:var(--r);font-size:13px;font-weight:600}
 .meta{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:10px 0}.meta span:nth-child(odd){color:var(--m)}
 .acts2{display:flex;justify-content:space-between;gap:8px}.st.s1{color:#c77700}.st.s2{color:#1f9d4d}
+body{font-size:14px}h1{font-size:24px}h2{font-size:18px}small{font-size:12px}
+button{font-size:14px;min-height:38px;padding:6px 14px}input,select,textarea{font-size:16px}select{min-height:40px}
+.ic{width:36px;min-height:36px;padding:0}.ic svg{width:17px;height:17px}.ck{width:26px;min-height:26px;padding:0}
+.chips button{font-size:13px;min-height:32px}nav button{font-size:11px;min-height:46px;padding:3px}
+.task{display:flex;gap:10px;padding:12px;border-radius:20px}.body{flex:1;min-width:0}.task h3{font-size:15px}.task.edit{display:block}
+.meta{font-size:12px;gap:2px 10px;margin:6px 0 0}.donut b{font-size:24px}.kpi b,.grid b{font-size:22px}
 </style>
 </head>
 <body>
@@ -103,9 +109,11 @@ function card(t){
  const can=mgr()||(me().r=='exec'&&t.u.includes(D.me));
  const dd=t.due&&day(t.due),late=t.due&&t.s<2&&new Date(t.due)<Date.now();
  const when=t.due?(dd==day(Date.now())?'Сегодня':dd==day(Date.now()+864e5)?'Завтра':dd.split('-').reverse().join('.'))+' '+new Date(t.due).toTimeString().slice(0,5):'Без срока';
- return `<div class="task g ${t.s==2?'done':''}">${t.pr==1?`<div class="badge">${I('flag','flag')}Срочно</div>`:''}<h3>${esc(t.t)}</h3><small>${esc(t.d)}</small>
-<div class="meta"><span>Исполнители</span><span>${t.u.map(i=>esc(name(i))).join(', ')||'Не назначены'}</span><span>Срок</span><span class="${late?'late':''}">${when}${late?' (просрочено)':''}</span></div>
-<div class="acts2"><button class="st s${t.s}" ${can&&!t.arch?'':'disabled'} onclick="step(${t.id})">Статус: ${S[t.s]}</button>${!mgr()?'':t.arch?btn('restore('+t.id+')','Вернуть'):`<button onclick="edit=${t.id};render()">${I('edit')}Изменить</button>`}</div></div>`;
+ return `<div class="task g ${t.s==2?'done':''}">
+<button class="ck s${t.s}" aria-label="Статус: ${S[t.s]}" ${can&&!t.arch?'':'disabled'} onclick="step(${t.id})">${t.s==2?I('check'):''}</button>
+<div class="body">${t.pr==1?`<div class="badge">${I('flag','flag')}Срочно</div>`:''}<h3>${esc(t.t)}</h3><small>${esc(t.d)}</small>
+<div class="meta"><span>Статус</span><span>${S[t.s]}</span><span>Исполнители</span><span>${t.u.map(i=>esc(name(i))).join(', ')||'Не назначены'}</span><span>Срок</span><span class="${late?'late':''}">${when}${late?' (просрочено)':''}</span></div></div>
+${!mgr()?'':t.arch?btn('restore('+t.id+')','Вернуть'):`<button class="ic" aria-label="Изменить" onclick="edit=${t.id};render()">${I('edit')}</button>`}</div>`;
 }
 function head(){
  if(edit=='board')return `<div class="g top edit"><div class="row"><input id="nb" class="f" style="margin:0" aria-label="Название доски" value="${esc(B().name)}"><button class="ic p" aria-label="Сохранить" onclick="rename()">${I('check')}</button><button class="ic" aria-label="Отмена" onclick="cancel()">${I('x')}</button></div></div>`;
