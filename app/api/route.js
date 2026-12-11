@@ -76,6 +76,10 @@ export async function POST(req){
       await log(`${old?'Изменил(а)':'Создал(а)'} «${data.title}»`);
       for(const to of who)await note(to,`${old?'Задача изменена':'Новая задача'}: «${data.title}»${due?'\nСрок: '+fmt(due):''}`);
       for(const to of ids(old))if(!who.includes(to))await note(to,`Задача «${old.title}» снята с вас`);
+    }else if(a==='del'&&old){
+      await db.task.delete({where:{id:old.id}});
+      await log(`Удалил(а) задачу «${old.title}»`);
+      for(const to of ids(old))await note(to,`Задача «${old.title}» удалена`);
     }else if((a==='arch'||a==='restore')&&old){
       await db.task.update({where:{id:old.id},data:{archived:a==='arch'}});
       await log(`${a==='arch'?'Отправил(а) в архив':'Вернул(а) из архива'} «${old.title}»`);

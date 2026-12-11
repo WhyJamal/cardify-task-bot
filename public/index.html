@@ -105,7 +105,7 @@ function card(t){
 <label class="lab" for="ex">Срок</label><input id="ex" type="datetime-local" value="${t.due?new Date(t.due).toLocaleString('sv').slice(0,16).replace(' ','T'):''}">
 <label class="lab" for="ep">Важность</label><select id="ep">${opts([[0,'Обычная'],[1,'Срочная']],t.pr)}</select>
 <label class="lab" for="es">Статус</label><select id="es">${opts(S.map((n,i)=>[i,n]),t.s)}</select>
-<div class="acts">${btn('save()','Сохранить','p')}${btn('cancel()','Отмена')}${t.id=='new'?'':btn('arch('+t.id+')','В архив')}</div></div>`;
+<div class="acts">${btn('save()','Сохранить','p')}${btn('cancel()','Отмена')}${t.id=='new'?'':btn('arch('+t.id+')','В архив')}${t.id=='new'?'':`<button style="color:var(--r)" onclick="delTask(${t.id})">Удалить задачу</button>`}</div></div>`;
  const can=mgr()||(me().r=='exec'&&t.u.includes(D.me));
  const dd=t.due&&day(t.due),late=t.due&&t.s<2&&new Date(t.due)<Date.now();
  const when=t.due?(dd==day(Date.now())?'Сегодня':dd==day(Date.now()+864e5)?'Завтра':dd.split('-').reverse().join('.'))+' '+new Date(t.due).toTimeString().slice(0,5):'Без срока';
@@ -113,13 +113,14 @@ function card(t){
 <button class="ck s${t.s}" aria-label="Статус: ${S[t.s]}" ${can&&!t.arch?'':'disabled'} onclick="step(${t.id})">${t.s==2?I('check'):''}</button>
 <div class="body">${t.pr==1?`<div class="badge">${I('flag','flag')}Срочно</div>`:''}<h3>${esc(t.t)}</h3><small>${esc(t.d)}</small>
 <div class="meta"><span>Статус</span><span>${S[t.s]}</span><span>Исполнители</span><span>${t.u.map(i=>esc(name(i))).join(', ')||'Не назначены'}</span><span>Срок</span><span class="${late?'late':''}">${when}${late?' (просрочено)':''}</span></div></div>
-${!mgr()?'':t.arch?btn('restore('+t.id+')','Вернуть'):`<button class="ic" aria-label="Изменить" onclick="edit=${t.id};render()">${I('edit')}</button>`}</div>`;
+${!mgr()?'':t.arch?`<div class="acts" style="margin:0">${btn('restore('+t.id+')','Вернуть')}<button style="color:var(--r)" onclick="delTask(${t.id})">Удалить</button></div>`:`<button class="ic" aria-label="Изменить" onclick="edit=${t.id};render()">${I('edit')}</button>`}</div>`;
 }
 function head(){
  if(edit=='board')return `<div class="g top edit"><div class="row"><input id="nb" class="f" style="margin:0" aria-label="Название доски" value="${esc(B().name)}"><button class="ic p" aria-label="Сохранить" onclick="rename()">${I('check')}</button><button class="ic" aria-label="Отмена" onclick="cancel()">${I('x')}</button></div><button style="width:100%;margin-top:8px;color:var(--r)" onclick="delBoard()">Удалить доску</button></div>`;
  return `<div class="g top"><div class="row"><select class="f" style="margin:0" aria-label="Доска" onchange="D.board=+this.value;D.who=0;api('load')">${opts(D.boards.map(b=>[b.id,b.name]),D.board)}</select>${me().r=='owner'?`<button class="ic" aria-label="Переименовать" onclick="edit='board';render();$('nb').focus()">${I('edit')}</button>`:''}${btn("open_('people')",I('people')+B().users.length)}</div></div><small style="margin:8px 12px">Ваша роль: ${R[me().r].toLowerCase()}</small>`;
 }
 function delBoard(){W.showConfirm(`Вы действительно хотите удалить доску «${B().name.slice(0,60)}»? Все задачи и история будут удалены навсегда.`,ok=>{if(ok){D.who=0;api('delete').then(r=>r&&cancel())}})}
+function delTask(id){W.showConfirm('Вы действительно хотите удалить эту задачу? Восстановить её будет нельзя.',ok=>ok&&api('del',{id}).then(r=>r&&cancel()))}
 function profile(){
  const u=B().users.find(x=>x.id==(D.who||D.me))||me(),x=B().tasks.filter(t=>t.u.includes(u.id)),open=x.filter(t=>!t.arch&&t.s<2),log=B().log.filter(l=>l.u==u.id).slice(0,30);
  const stat=(n,v)=>`<div class="box g"><b>${v}</b><small>${n}</small></div>`;
