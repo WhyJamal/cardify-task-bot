@@ -60,6 +60,12 @@ h1{color:#1f9d4d}:root[data-theme=dark] h1{color:#30d158}
 .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.kpi .box{margin:0;padding:12px;text-align:center}.kpi b{font-size:26px;display:block}
 .cols{display:flex;gap:8px;height:130px;margin-top:12px}.cols>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.cols i{width:100%;max-width:26px;min-height:6px;border-radius:99px;background:linear-gradient(#5ee07f,#1f9d4d)}
 .stack{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--f);margin:6px 0 14px}
+.lab{display:block;font-size:13px;color:var(--m);margin:12px 4px 0}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.pick.on{background:var(--p);color:#fff}
+.task{display:block;padding:16px}.task h3{font-size:18px}.done h3{text-decoration:line-through;color:var(--m)}
+.badge{display:inline-flex;align-items:center;color:var(--r);font-size:13px;font-weight:600}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:10px 0}.meta span:nth-child(odd){color:var(--m)}
+.acts2{display:flex;justify-content:space-between;gap:8px}.st.s1{color:#c77700}.st.s2{color:#1f9d4d}
 </style>
 </head>
 <body>
@@ -80,33 +86,33 @@ const P={me:'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4.500 3.500-7 8-7s8 2.500 
 const I=(n,c='')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const B=()=>D.cur,me=()=>B().users.find(u=>u.id==D.me),mgr=()=>['owner','admin'].includes(me().r);
-const mine=()=>B().tasks.filter(t=>me().r!='exec'||t.u==me().id);
+const mine=()=>B().tasks.filter(t=>me().r!='exec'||t.u.includes(D.me));
 const name=id=>(B().users.find(u=>u.id==id)||{n:'Не назначен'}).n;
 const opts=(list,v)=>list.map(([k,n])=>`<option value="${k}" ${k==v?'selected':''}>${esc(n)}</option>`).join('');
 const btn=(a,label,cls='')=>`<button class="${cls}" onclick="${a}">${label}</button>`;
 
 function card(t){
  if(edit==t.id)return `<div class="task edit g">
-<input id="et" value="${esc(t.t)}" placeholder="Что сделать?" aria-label="Название">
-<textarea id="ed" placeholder="Описание" aria-label="Описание">${esc(t.d)}</textarea>
-<select id="eu" aria-label="Исполнитель">${opts([[0,'Не назначен'],...B().users.filter(u=>u.r!='viewer').map(u=>[u.id,u.n])],t.u)}</select>
-<div class="row"><input id="ex" type="datetime-local" value="${t.due?new Date(t.due).toLocaleString('sv').slice(0,16).replace(' ','T'):''}" aria-label="Срок"><select id="ep" aria-label="Приоритет">${opts([[0,'Обычная'],[1,'Срочная']],t.pr)}</select></div>
-<select id="es" aria-label="Статус">${opts(S.map((n,i)=>[i,n]),t.s)}</select>
-<div class="row" style="margin-top:10px">${btn('save()','Сохранить','p f')}${btn('cancel()','Отмена')}${btn('arch(\''+t.id+'\')','В архив')}</div></div>`;
- const can=mgr()||(me().r=='exec'&&t.u==me().id);
+<label class="lab" for="et">Название</label><input id="et" value="${esc(t.t)}" placeholder="Что сделать?">
+<label class="lab" for="ed">Описание</label><textarea id="ed" placeholder="Подробности (необязательно)">${esc(t.d)}</textarea>
+<span class="lab">Исполнители (можно несколько)</span><div class="picks">${B().users.filter(u=>u.r!='viewer').map(u=>`<button class="pick ${t.u.includes(u.id)?'on':''}" data-u="${u.id}" aria-pressed="${t.u.includes(u.id)}" onclick="this.setAttribute('aria-pressed',this.classList.toggle('on'))">${esc(u.n)}</button>`).join('')}</div>
+<label class="lab" for="ex">Срок</label><input id="ex" type="datetime-local" value="${t.due?new Date(t.due).toLocaleString('sv').slice(0,16).replace(' ','T'):''}">
+<label class="lab" for="ep">Важность</label><select id="ep">${opts([[0,'Обычная'],[1,'Срочная']],t.pr)}</select>
+<label class="lab" for="es">Статус</label><select id="es">${opts(S.map((n,i)=>[i,n]),t.s)}</select>
+<div class="acts">${btn('save()','Сохранить','p')}${btn('cancel()','Отмена')}${t.id=='new'?'':btn('arch('+t.id+')','В архив')}</div></div>`;
+ const can=mgr()||(me().r=='exec'&&t.u.includes(D.me));
  const dd=t.due&&day(t.due),late=t.due&&t.s<2&&new Date(t.due)<Date.now();
  const when=t.due?(dd==day(Date.now())?'Сегодня':dd==day(Date.now()+864e5)?'Завтра':dd.split('-').reverse().join('.'))+' '+new Date(t.due).toTimeString().slice(0,5):'Без срока';
- return `<div class="task g ${t.s==2?'done':''}">
-<button class="ck s${t.s}" aria-label="Статус: ${S[t.s]}" ${can?'':'disabled'} onclick="step(${t.id})">${t.s==2?I('check'):''}</button>
-<div style="flex:1;min-width:0"><b>${t.pr==1?I('flag','flag'):''}${esc(t.t)}</b><small>${esc(t.d)}</small><small class="${late?'late':''}">${esc(name(t.u))}, ${late?'просрочено: ':''}${when}</small></div>
-${t.arch?(mgr()?btn('restore('+t.id+')','Вернуть'):''):mgr()?`<button class="ic" aria-label="Изменить" onclick="edit=${t.id};render()">${I('edit')}</button>`:''}</div>`;
+ return `<div class="task g ${t.s==2?'done':''}">${t.pr==1?`<div class="badge">${I('flag','flag')}Срочно</div>`:''}<h3>${esc(t.t)}</h3><small>${esc(t.d)}</small>
+<div class="meta"><span>Исполнители</span><span>${t.u.map(i=>esc(name(i))).join(', ')||'Не назначены'}</span><span>Срок</span><span class="${late?'late':''}">${when}${late?' (просрочено)':''}</span></div>
+<div class="acts2"><button class="st s${t.s}" ${can&&!t.arch?'':'disabled'} onclick="step(${t.id})">Статус: ${S[t.s]}</button>${!mgr()?'':t.arch?btn('restore('+t.id+')','Вернуть'):`<button onclick="edit=${t.id};render()">${I('edit')}Изменить</button>`}</div></div>`;
 }
 function head(){
  if(edit=='board')return `<div class="g top edit"><div class="row"><input id="nb" class="f" style="margin:0" aria-label="Название доски" value="${esc(B().name)}"><button class="ic p" aria-label="Сохранить" onclick="rename()">${I('check')}</button><button class="ic" aria-label="Отмена" onclick="cancel()">${I('x')}</button></div></div>`;
  return `<div class="g top"><div class="row"><select class="f" style="margin:0" aria-label="Доска" onchange="D.board=+this.value;D.who=0;api('load')">${opts(D.boards.map(b=>[b.id,b.name]),D.board)}</select>${me().r=='owner'?`<button class="ic" aria-label="Переименовать" onclick="edit='board';render();$('nb').focus()">${I('edit')}</button>`:''}${btn("open_('people')",I('people')+B().users.length)}</div></div><small style="margin:8px 12px">Ваша роль: ${R[me().r].toLowerCase()}</small>`;
 }
 function profile(){
- const u=B().users.find(x=>x.id==(D.who||D.me))||me(),x=B().tasks.filter(t=>t.u==u.id),open=x.filter(t=>!t.arch&&t.s<2),log=B().log.filter(l=>l.u==u.id).slice(0,30);
+ const u=B().users.find(x=>x.id==(D.who||D.me))||me(),x=B().tasks.filter(t=>t.u.includes(u.id)),open=x.filter(t=>!t.arch&&t.s<2),log=B().log.filter(l=>l.u==u.id).slice(0,30);
  const stat=(n,v)=>`<div class="box g"><b>${v}</b><small>${n}</small></div>`;
  return `<div class="box g" style="margin-top:12px"><h2>${esc(u.n)}</h2><small>${R[u.r]}, доска «${esc(B().name)}»</small></div>
 <div class="grid">${stat('Выполнено',x.filter(t=>t.s==2).length)}${stat('В работе',open.filter(t=>t.s==1).length)}${stat('К выполнению',open.filter(t=>t.s==0).length)}${stat('Просрочено',open.filter(t=>t.due&&new Date(t.due)<Date.now()).length)}</div>
@@ -120,7 +126,7 @@ function stats(live){
  const open=live.filter(t=>t.s<2&&t.due),now=Date.now(),late=open.filter(t=>new Date(t.due)<now).length,today=open.filter(t=>new Date(t.due)>=now&&day(t.due)==day(now)).length,week=open.filter(t=>new Date(t.due)>=now&&new Date(t.due)-now<7*864e5).length;
  const days=[6,5,4,3,2,1,0].map(i=>{const d=now-i*864e5;return {l:new Date(d).toLocaleDateString('ru-RU',{weekday:'short'}),v:B().log.filter(l=>day(l.at)==day(d)).length}}),max=Math.max(1,...days.map(d=>d.v));
  const kpi=(l,v,col)=>`<div class="box g"><b style="color:${col}">${v}</b><small>${l}</small></div>`;
- const people=B().users.filter(u=>u.r!='viewer'&&(me().r!='exec'||u.id==me().id)).map(u=>{const x=live.filter(t=>t.u==u.id);return `<div>${esc(u.n)}<small>Готово ${x.filter(t=>t.s==2).length} из ${x.length}</small></div><div class="stack">${[2,1,0].map(i=>`<span style="width:${x.filter(t=>t.s==i).length/(x.length||1)*100}%;background:${C[i]}"></span>`).join('')}</div>`}).join('');
+ const people=B().users.filter(u=>u.r!='viewer'&&(me().r!='exec'||u.id==me().id)).map(u=>{const x=live.filter(t=>t.u.includes(u.id));return `<div>${esc(u.n)}<small>Готово ${x.filter(t=>t.s==2).length} из ${x.length}</small></div><div class="stack">${[2,1,0].map(i=>`<span style="width:${x.filter(t=>t.s==i).length/(x.length||1)*100}%;background:${C[i]}"></span>`).join('')}</div>`}).join('');
  return `<div class="box g hero"><div class="donut"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="var(--f)"/>${arcs}</svg><div><b>${Math.round(c[2]/(n||1)*100)}%</b><small>готово</small></div></div>
 <div>${S.map((l,i)=>`<div class="line"><span class="dot" style="background:${C[i]}"></span>${l}<small>${c[i]} из ${n}</small></div>`).join('')}</div></div>
 <div class="kpi">${kpi('Просрочено',late,'var(--r)')}${kpi('Сегодня',today,'#ff9f0a')}${kpi('За 7 дней',week,'var(--p)')}</div>
@@ -143,8 +149,8 @@ ${head()}`;
  else h+='<div style="margin-top:12px">'+(all.filter(t=>t.arch).map(card).join('')||'<div class="box g">Архив пуст.</div>')+'</div>';
  if(edit||sheet)h+=`<div class="dim" onclick="${sheet?'cancel()':''}"></div>`;
  if(sheet=='help')h+=`<div class="sheet g"><h2>Как это работает</h2>
-<p><b>Владелец</b>: всё, включая доску и передачу владения.</p><p><b>Админ</b>: задачи, архив, участники. Саму доску не меняет.</p><p><b>Исполнитель</b>: видит только свои задачи и отмечает статус.</p><p><b>Наблюдатель</b>: видит всё, ничего не меняет.</p><p>Нажмите на кружок, чтобы сменить статус: к выполнению, в работе, готово.</p><br>${btn('cancel()','Понятно','p')}</div>`;
- if(sheet=='people'){const o=me().r=='owner';h+=`<div class="sheet g"><h2>Участники</h2>`+B().users.map(u=>`<div class="m g"><button class="who" ${mgr()||u.id==D.me?`onclick="show('${u.id}')"`:'disabled'}>${I('user')}${esc(u.n)}, ${R[u.r].toLowerCase()}</button>${mgr()&&u.r!='owner'?`<select aria-label="Роль" onchange="role('${u.id}',this.value)">${opts(Object.entries(R).filter(([k])=>k!='owner'||o),u.r)}</select>${btn(`kick('${u.id}')`,'Удалить')}`:''}</div>`).join('')
+<p><b>Владелец</b>: всё, включая доску и передачу владения.</p><p><b>Админ</b>: задачи, архив, участники. Саму доску не меняет.</p><p><b>Исполнитель</b>: видит только свои задачи и отмечает статус.</p><p><b>Наблюдатель</b>: видит всё, ничего не меняет.</p><p>Нажмите на кнопку статуса, чтобы сменить его: к выполнению, в работе, готово.</p><br>${btn('cancel()','Понятно','p')}</div>`;
+ if(sheet=='people'){const o=me().r=='owner';h+=`<div class="sheet g"><h2>Участники</h2>`+B().users.map(u=>`<div class="m g"><button class="who" ${mgr()||u.id==D.me?`onclick="show('${u.id}')"`:'disabled'}>${I('user')}${esc(u.n)}, ${R[u.r].toLowerCase()}</button>${mgr()&&u.r!='owner'?`<select aria-label="Роль" onchange="setRole('${u.id}',this.value)">${opts(Object.entries(R).filter(([k])=>k!='owner'||o),u.r)}</select>${btn(`kick('${u.id}')`,'Удалить')}`:''}</div>`).join('')
  +`<div class="acts">${mgr()?btn('invite()','Пригласить из Telegram','p'):''}<input id="nb" placeholder="Название новой доски">${btn('board()','Создать доску')}${btn('cancel()','Закрыть')}</div></div>`}
  h+='<nav class="g">'+[['tasks','Задачи'],['stats','Диаграммы'],['arch','Архив'],['me','Профиль']].map(([k,n])=>btn(`D.who=0;tab='${k}';cancel()`,I(k)+n,tab==k?'on':'')).join('')+'</nav>';
  $('app').innerHTML=h;
@@ -154,13 +160,13 @@ ${head()}`;
 function cancel(){if(D.cur)B().tasks=B().tasks.filter(t=>t.id!='new');edit=null;sheet='';render()}
 function open_(s){sheet=s;render()}
 function step(id){api('step',{id})}
-function add(){edit='new';filter=-1;B().tasks.push({id:'new',t:'',d:'',u:0,s:0,due:'',pr:0});render();$('et').focus()}
+function add(){edit='new';filter=-1;B().tasks.push({id:'new',t:'',d:'',u:[],s:0,due:'',pr:0});render();$('et').focus()}
 async function save(){const t=$('et').value.trim();if(!t)return $('et').focus();const due=$('ex').value;
- if(await api('save',{id:edit=='new'?0:edit,t,d:$('ed').value,u:$('eu').value,due:due?new Date(due).toISOString():'',pr:$('ep').value,s:$('es').value}))cancel()}
+ if(await api('save',{id:edit=='new'?0:edit,t,d:$('ed').value,u:[...document.querySelectorAll('.pick.on')].map(b=>b.dataset.u),due:due?new Date(due).toISOString():'',pr:$('ep').value,s:$('es').value}))cancel()}
 async function arch(id){if(id=='new'||await api('arch',{id}))cancel()}
 function restore(id){api('restore',{id})}
 function theme(){D.theme=D.theme=='dark'?'light':'dark';render()}
-function role(user,r){api('role',{user,role:r})}
+function setRole(user,r){api('role',{user,role:r})}
 function kick(user){W.showConfirm('Удалить участника?',ok=>ok&&api('kick',{user}))}
 function invite(){W.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(D.link)+'&text='+encodeURIComponent('Приглашаю на доску «'+B().name+'»'))}
 async function board(){const name=$('nb').value.trim();if(name&&await api('newBoard',{name}))cancel()}
