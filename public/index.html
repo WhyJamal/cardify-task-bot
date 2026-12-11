@@ -116,9 +116,10 @@ function card(t){
 ${!mgr()?'':t.arch?btn('restore('+t.id+')','Вернуть'):`<button class="ic" aria-label="Изменить" onclick="edit=${t.id};render()">${I('edit')}</button>`}</div>`;
 }
 function head(){
- if(edit=='board')return `<div class="g top edit"><div class="row"><input id="nb" class="f" style="margin:0" aria-label="Название доски" value="${esc(B().name)}"><button class="ic p" aria-label="Сохранить" onclick="rename()">${I('check')}</button><button class="ic" aria-label="Отмена" onclick="cancel()">${I('x')}</button></div></div>`;
+ if(edit=='board')return `<div class="g top edit"><div class="row"><input id="nb" class="f" style="margin:0" aria-label="Название доски" value="${esc(B().name)}"><button class="ic p" aria-label="Сохранить" onclick="rename()">${I('check')}</button><button class="ic" aria-label="Отмена" onclick="cancel()">${I('x')}</button></div><button style="width:100%;margin-top:8px;color:var(--r)" onclick="delBoard()">Удалить доску</button></div>`;
  return `<div class="g top"><div class="row"><select class="f" style="margin:0" aria-label="Доска" onchange="D.board=+this.value;D.who=0;api('load')">${opts(D.boards.map(b=>[b.id,b.name]),D.board)}</select>${me().r=='owner'?`<button class="ic" aria-label="Переименовать" onclick="edit='board';render();$('nb').focus()">${I('edit')}</button>`:''}${btn("open_('people')",I('people')+B().users.length)}</div></div><small style="margin:8px 12px">Ваша роль: ${R[me().r].toLowerCase()}</small>`;
 }
+function delBoard(){W.showConfirm(`Вы действительно хотите удалить доску «${B().name.slice(0,60)}»? Все задачи и история будут удалены навсегда.`,ok=>{if(ok){D.who=0;api('delete').then(r=>r&&cancel())}})}
 function profile(){
  const u=B().users.find(x=>x.id==(D.who||D.me))||me(),x=B().tasks.filter(t=>t.u.includes(u.id)),open=x.filter(t=>!t.arch&&t.s<2),log=B().log.filter(l=>l.u==u.id).slice(0,30);
  const stat=(n,v)=>`<div class="box g"><b>${v}</b><small>${n}</small></div>`;

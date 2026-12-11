@@ -30,6 +30,13 @@ export async function POST(req){
   const unassign=async id=>{for(const t of await db.task.findMany({where:{boardId:bid,assignee:{contains:id}}}))await db.task.update({where:{id:t.id},data:{assignee:ids(t).filter(i=>i!==id).join(',')||null}})};
   if(a==='newBoard'){if(!text(x.name))return fail('Нет названия',400);bid=(await create(text(x.name))).id}
   else if(a==='rename'){if(!owner||!text(x.name))return fail('Только владелец');await db.board.update({where:{id:bid},data:{name:text(x.name)}})}
+  else if(a==='delete'){
+    if(!owner)return fail('Только владелец может удалить доску');
+    const others=await db.member.findMany({where:{boardId:bid,userId:{not:uid}}});
+    await db.board.delete({where:{id:bid}});
+    for(const m of others)await send(m.userId,`Доска «${me.board.name}» удалена. Удалил(а): ${name}`);
+    bid=(await list())[0]?.boardId??(await create('Мой проект')).id;
+  }
   else if(a==='role'||a==='kick'){
     const t=await member(x.user);
     if(!mgr||!t||t.role==='owner')return fail('Нет прав');
