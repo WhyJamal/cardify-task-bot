@@ -1,2 +1,2 @@
-{"name":"cardify","private":true,"type":"module","scripts":{"dev":"next dev","build":"prisma generate && next build","start":"next start","db":"prisma db push"},
+{"name":"cardify","private":true,"type":"module","scripts":{"dev":"next dev","build":"prisma generate && next build","start":"next start -p 3005","db":"prisma db push"},
 "dependencies":{"next":"^15.5","react":"^19","react-dom":"^19","@prisma/client":"^6","prisma":"^6"}}
