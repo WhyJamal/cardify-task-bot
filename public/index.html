@@ -52,6 +52,14 @@ button,input,select,textarea{background:var(--f);border-color:transparent}.p{bac
 .acts{display:flex;flex-direction:column;gap:10px;margin-top:14px}.acts input{margin:0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.grid .box{margin:0}.grid b{font-size:28px;display:block}
 .line{padding:6px 0}
+h1{color:#1f9d4d}:root[data-theme=dark] h1{color:#30d158}
+.box.g,.top,nav,.task.g,.sheet{backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8);box-shadow:inset 0 1px 0 var(--l),0 10px 30px rgba(0,0,0,.1)}
+.hero{display:flex;align-items:center;gap:16px;margin-top:12px}
+.donut{position:relative;width:150px;height:150px;flex:none}.donut svg{width:150px;height:150px;transform:rotate(-90deg);stroke-width:13;stroke-linecap:butt}.donut div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.donut b{font-size:30px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.kpi .box{margin:0;padding:12px;text-align:center}.kpi b{font-size:26px;display:block}
+.cols{display:flex;gap:8px;height:130px;margin-top:12px}.cols>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}.cols i{width:100%;max-width:26px;min-height:6px;border-radius:99px;background:linear-gradient(#5ee07f,#1f9d4d)}
+.stack{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--f);margin:6px 0 14px}
 </style>
 </head>
 <body>
@@ -106,6 +114,19 @@ function profile(){
 <div class="box g"><b>Действия</b>${log.map(l=>`<div class="line">${esc(l.text)}<small>${new Date(l.at).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small></div>`).join('')||'<small>Пока нет действий.</small>'}</div>`;
 }
 function show(id){D.who=id;tab='me';cancel()}
+function stats(live){
+ const C=['#8e8e93','#ff9f0a','#34c759'],n=live.length,c=[0,1,2].map(i=>live.filter(t=>t.s==i).length);
+ let off=0;const arcs=c.map((v,i)=>{const p=v/(n||1)*100,a=`<circle cx="60" cy="60" r="52" pathLength="100" stroke="${C[i]}" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${-off}"/>`;off+=p;return a}).join('');
+ const open=live.filter(t=>t.s<2&&t.due),now=Date.now(),late=open.filter(t=>new Date(t.due)<now).length,today=open.filter(t=>new Date(t.due)>=now&&day(t.due)==day(now)).length,week=open.filter(t=>new Date(t.due)>=now&&new Date(t.due)-now<7*864e5).length;
+ const days=[6,5,4,3,2,1,0].map(i=>{const d=now-i*864e5;return {l:new Date(d).toLocaleDateString('ru-RU',{weekday:'short'}),v:B().log.filter(l=>day(l.at)==day(d)).length}}),max=Math.max(1,...days.map(d=>d.v));
+ const kpi=(l,v,col)=>`<div class="box g"><b style="color:${col}">${v}</b><small>${l}</small></div>`;
+ const people=B().users.filter(u=>u.r!='viewer'&&(me().r!='exec'||u.id==me().id)).map(u=>{const x=live.filter(t=>t.u==u.id);return `<div>${esc(u.n)}<small>Готово ${x.filter(t=>t.s==2).length} из ${x.length}</small></div><div class="stack">${[2,1,0].map(i=>`<span style="width:${x.filter(t=>t.s==i).length/(x.length||1)*100}%;background:${C[i]}"></span>`).join('')}</div>`}).join('');
+ return `<div class="box g hero"><div class="donut"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="var(--f)"/>${arcs}</svg><div><b>${Math.round(c[2]/(n||1)*100)}%</b><small>готово</small></div></div>
+<div>${S.map((l,i)=>`<div class="line"><span class="dot" style="background:${C[i]}"></span>${l}<small>${c[i]} из ${n}</small></div>`).join('')}</div></div>
+<div class="kpi">${kpi('Просрочено',late,'var(--r)')}${kpi('Сегодня',today,'#ff9f0a')}${kpi('За 7 дней',week,'var(--p)')}</div>
+<div class="box g"><b>Активность за неделю</b><div class="cols">${days.map(d=>`<div><small>${d.v}</small><i style="height:${d.v/max*70}%"></i><small>${d.l}</small></div>`).join('')}</div></div>
+<div class="box g"><b>Команда</b><br><br>${people}</div>`;
+}
 function render(){
  if(!D.cur)return;
  document.documentElement.dataset.theme=D.theme;
@@ -117,9 +138,7 @@ ${head()}`;
   h+=`<div class="chips">${['Все',...S].map((n,i)=>btn('filter='+(i-1)+';render()',n,filter==i-1?'on':'')).join('')}</div>`
    +(list.map(card).join('')||'<div class="box g">Задач нет. Здесь появятся новые.</div>')
    +(mgr()?btn('add()',I('plus')+'Новая задача','p" style="width:100%'):'');
- }else if(tab=='stats'){
-  h+='<div class="box g" style="margin-top:12px">'+S.map((n,i)=>{const c=live.filter(t=>t.s==i).length;return `<div>${n}: ${c}</div><div class="bar" style="width:${c/(live.length||1)*100}%"></div>`}).join('')+'</div><div class="box g">'
-   +B().users.filter(u=>u.r!='viewer'&&(me().r!='exec'||u.id==me().id)).map(u=>{const x=live.filter(t=>t.u==u.id),c=x.filter(t=>t.s==2).length;return `<div>${esc(u.n)}: ${c} из ${x.length}</div><div class="bar" style="width:${c/(x.length||1)*100}%"></div>`}).join('')+'</div>';
+ }else if(tab=='stats'){h+=stats(live);
  }else if(tab=='me')h+=profile();
  else h+='<div style="margin-top:12px">'+(all.filter(t=>t.arch).map(card).join('')||'<div class="box g">Архив пуст.</div>')+'</div>';
  if(edit||sheet)h+=`<div class="dim" onclick="${sheet?'cancel()':''}"></div>`;
