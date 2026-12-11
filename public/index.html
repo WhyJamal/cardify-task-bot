@@ -72,6 +72,8 @@ button{font-size:14px;min-height:38px;padding:6px 14px}input,select,textarea{fon
 .chips button{font-size:13px;min-height:32px}nav button{font-size:11px;min-height:46px;padding:3px}
 .task{display:flex;gap:10px;padding:12px;border-radius:20px}.body{flex:1;min-width:0}.task h3{font-size:15px}.task.edit{display:block}
 .meta{font-size:12px;gap:2px 10px;margin:6px 0 0}.donut b{font-size:24px}.kpi b,.grid b{font-size:22px}
+.hr{display:flex;gap:12px;align-items:center}.hr b{font-size:13px}.hb{flex-direction:column;gap:10px}
+i.ck{display:inline-flex;align-items:center;justify-content:center;height:26px;color:#fff}.hi{display:inline-flex;justify-content:center;width:26px;flex:none;color:var(--p)}
 </style>
 </head>
 <body>
@@ -99,6 +101,7 @@ const btn=(a,label,cls='')=>`<button class="${cls}" onclick="${a}">${label}</but
 
 function card(t){
  if(edit==t.id)return `<div class="task edit g">
+<div class="row"><h2 class="f">${t.id=='new'?'Новая задача':'Задача'}</h2><button class="ic" aria-label="Закрыть" onclick="cancel()">${I('x')}</button></div>
 <label class="lab" for="et">Название</label><input id="et" value="${esc(t.t)}" placeholder="Что сделать?">
 <label class="lab" for="ed">Описание</label><textarea id="ed" placeholder="Подробности (необязательно)">${esc(t.d)}</textarea>
 <span class="lab">Исполнители (можно несколько)</span><div class="picks">${B().users.filter(u=>u.r!='viewer').map(u=>`<button class="pick ${t.u.includes(u.id)?'on':''}" data-u="${u.id}" aria-pressed="${t.u.includes(u.id)}" onclick="this.setAttribute('aria-pressed',this.classList.toggle('on'))">${esc(u.n)}</button>`).join('')}</div>
@@ -121,6 +124,16 @@ function head(){
 }
 function delBoard(){W.showConfirm(`Вы действительно хотите удалить доску «${B().name.slice(0,60)}»? Все задачи и история будут удалены навсегда.`,ok=>{if(ok){D.who=0;api('delete').then(r=>r&&cancel())}})}
 function delTask(id){W.showConfirm('Вы действительно хотите удалить эту задачу? Восстановить её будет нельзя.',ok=>ok&&api('del',{id}).then(r=>r&&cancel()))}
+function help(){
+ const row=(pic,title,text)=>`<div class="hr">${pic}<div><b>${title}</b><small>${text}</small></div></div>`;
+ const ck=n=>`<i class="ck s${n}">${n==2?I('check'):''}</i>`,ic=n=>`<i class="hi">${I(n)}</i>`,box=(title,body)=>`<div class="m g hb"><b>${title}</b>${body}</div>`;
+ return `<div class="sheet g"><div class="row"><h2 class="f">Как это работает</h2><button class="ic" aria-label="Закрыть" onclick="cancel()">${I('x')}</button></div>`
+ +box('Статусы',row(ck(0),'К выполнению','Задача ещё не начата.')+row(ck(1),'В работе','Над задачей работают.')+row(ck(2),'Готово','Задача выполнена.')+'<small>Нажимайте на кружок: статус меняется по кругу. В окне задачи выберите статус и нажмите «Сохранить».</small>')
+ +box('Задачи',row(ic('plus'),'Создать','«Новая задача»: название, исполнители, срок.')+row(ic('edit'),'Изменить','Карандаш на карточке.')+row(ic('x'),'Закрыть','Выйти без сохранения.')+row(ic('arch'),'Архив','Убирает задачу из списка, её можно вернуть.')+row(ic('flag'),'Срочно','Выберите важность «Срочная».'))
+ +box('Доска и участники',row(ic('people'),'Участники','Пригласить из Telegram, назначить роль, создать доску.')+row(ic('edit'),'Название доски','Карандаш рядом с названием: переименовать или удалить (только владелец).'))
+ +box('Роли',row(ic('user'),'Владелец','Может всё, включая передачу владения.')+row(ic('user'),'Админ','Задачи и участники, но не сама доска.')+row(ic('user'),'Исполнитель','Видит свои задачи и меняет их статус.')+row(ic('eye'),'Наблюдатель','Только смотрит.'))
+ +box('Уведомления','<small>Бот пишет об изменениях в задаче и напоминает за 24 часа и за 1 час до срока.</small>')+'</div>';
+}
 function profile(){
  const u=B().users.find(x=>x.id==(D.who||D.me))||me(),x=B().tasks.filter(t=>t.u.includes(u.id)),open=x.filter(t=>!t.arch&&t.s<2),log=B().log.filter(l=>l.u==u.id).slice(0,30);
  const stat=(n,v)=>`<div class="box g"><b>${v}</b><small>${n}</small></div>`;
@@ -158,8 +171,7 @@ ${head()}`;
  }else if(tab=='me')h+=profile();
  else h+='<div style="margin-top:12px">'+(all.filter(t=>t.arch).map(card).join('')||'<div class="box g">Архив пуст.</div>')+'</div>';
  if(edit||sheet)h+=`<div class="dim" onclick="${sheet?'cancel()':''}"></div>`;
- if(sheet=='help')h+=`<div class="sheet g"><h2>Как это работает</h2>
-<p><b>Владелец</b>: всё, включая доску и передачу владения.</p><p><b>Админ</b>: задачи, архив, участники. Саму доску не меняет.</p><p><b>Исполнитель</b>: видит только свои задачи и отмечает статус.</p><p><b>Наблюдатель</b>: видит всё, ничего не меняет.</p><p>Нажмите на кнопку статуса, чтобы сменить его: к выполнению, в работе, готово.</p><br>${btn('cancel()','Понятно','p')}</div>`;
+ if(sheet=='help')h+=help();
  if(sheet=='people'){const o=me().r=='owner';h+=`<div class="sheet g"><h2>Участники</h2>`+B().users.map(u=>`<div class="m g"><button class="who" ${mgr()||u.id==D.me?`onclick="show('${u.id}')"`:'disabled'}>${I('user')}${esc(u.n)}, ${R[u.r].toLowerCase()}</button>${mgr()&&u.r!='owner'?`<select aria-label="Роль" onchange="setRole('${u.id}',this.value)">${opts(Object.entries(R).filter(([k])=>k!='owner'||o),u.r)}</select>${btn(`kick('${u.id}')`,'Удалить')}`:''}</div>`).join('')
  +`<div class="acts">${mgr()?btn('invite()','Пригласить из Telegram','p'):''}<input id="nb" placeholder="Название новой доски">${btn('board()','Создать доску')}${btn('cancel()','Закрыть')}</div></div>`}
  h+='<nav class="g">'+[['tasks','Задачи'],['stats','Диаграммы'],['arch','Архив'],['me','Профиль']].map(([k,n])=>btn(`D.who=0;tab='${k}';cancel()`,I(k)+n,tab==k?'on':'')).join('')+'</nav>';
