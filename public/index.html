@@ -80,6 +80,7 @@ i.ck{display:inline-flex;align-items:center;justify-content:center;height:26px;c
 <main id="app"></main>
 <script>
 const R={owner:'Владелец',admin:'Админ',exec:'Исполнитель',viewer:'Наблюдатель'},S=['К выполнению','В работе','Готово'];
+const stamp=d=>{const k=day(d);return (k==day(Date.now())?'Сегодня':k==day(Date.now()-864e5)?'Вчера':k.split('-').reverse().join('.'))+' '+new Date(d).toTimeString().slice(0,5)};
 const day=d=>new Date(d).toLocaleDateString('sv');
 const W=window.Telegram.WebApp;W.ready();W.expand();try{W.requestWriteAccess()}catch(e){}
 let D={me:0,board:+new URLSearchParams(location.search).get('board')||0,theme:'',boards:[],cur:null,link:''};
@@ -115,7 +116,7 @@ function card(t){
  return `<div class="task g ${t.s==2?'done':''}">
 <button class="ck s${t.s}" aria-label="Статус: ${S[t.s]}" ${can&&!t.arch?'':'disabled'} onclick="step(${t.id})">${t.s==2?I('check'):''}</button>
 <div class="body">${t.pr==1?`<div class="badge">${I('flag','flag')}Срочно</div>`:''}<h3>${esc(t.t)}</h3><small>${esc(t.d)}</small>
-<div class="meta"><span>Статус</span><span>${S[t.s]}</span><span>Исполнители</span><span>${t.u.map(i=>esc(name(i))).join(', ')||'Не назначены'}</span><span>Срок</span><span class="${late?'late':''}">${when}${late?' (просрочено)':''}</span></div></div>
+<div class="meta">${t.at?`<span>Выдана</span><span>${stamp(t.at)}</span>`:''}<span>Статус</span><span>${S[t.s]}</span><span>Исполнители</span><span>${t.u.map(i=>esc(name(i))).join(', ')||'Не назначены'}</span><span>Срок</span><span class="${late?'late':''}">${when}${late?' (просрочено)':''}</span></div></div>
 ${!mgr()?'':t.arch?`<div class="acts" style="margin:0">${btn('restore('+t.id+')','Вернуть')}<button style="color:var(--r)" onclick="delTask(${t.id})">Удалить</button></div>`:`<button class="ic" aria-label="Изменить" onclick="edit=${t.id};render()">${I('edit')}</button>`}</div>`;
 }
 function head(){

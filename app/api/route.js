@@ -93,5 +93,5 @@ export async function POST(req){
   return Response.json({me:uid,board:bid,boards:(await list()).map(m=>({id:m.boardId,name:m.board.name})),
     link:role==='owner'||role==='admin'?`${process.env.APP_LINK}?startapp=${b.code}`:'',
     cur:{name:b.name,log:logs.map(l=>({u:l.userId,text:l.text,at:l.at})),users:b.members.map(m=>({id:m.userId,n:m.user.name,r:m.role})),
-      tasks:b.tasks.filter(t=>role!=='exec'||ids(t).includes(uid)).map(t=>({id:t.id,t:t.title,d:t.desc,u:ids(t),s:t.status,due:t.due?.toISOString()||'',pr:+t.urgent,arch:t.archived}))}});
+      tasks:b.tasks.filter(t=>role!=='exec'||ids(t).includes(uid)).map(t=>({id:t.id,t:t.title,d:t.desc,u:ids(t),s:t.status,due:t.due?.toISOString()||'',at:t.createdAt.toISOString(),pr:+t.urgent,arch:t.archived}))}});
 }
